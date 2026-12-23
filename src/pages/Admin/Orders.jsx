@@ -38,6 +38,8 @@ export default function Orders() {
 
     const queryString = useMemo(() => {
         const params = new URLSearchParams();
+        // TODO : Update this with pagination later BE have limit of 50 at orderController.js
+        params.set("limit", 500)
         if (search.trim()) params.set("search", search.trim());
         if (status !== "all") params.set("status", status);
         return params.toString();
