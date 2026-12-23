@@ -6,16 +6,27 @@ import imageCompression from "browser-image-compression";
 import { useState } from "react";
 
 const compressImage = async (file) => {
-    if (!(file instanceof File || file instanceof Blob)) {
+    if (!(file instanceof Blob) || !file.type?.startsWith("image/")) {
         throw new Error("Please select a valid image file.");
     }
 
-    return await imageCompression(file, {
-        maxSizeMB: 2,
-        maxWidthOrHeight: 2500,
-        useWebWorker: true,
-        initialQuality: 0.85,
-    });
+    try {
+        // Do this on the main thread. The worker version loads the compression
+        // script from jsDelivr, which can be blocked by CSP/ad blockers and
+        // makes every upload fail in those environments.
+        return await imageCompression(file, {
+            maxSizeMB: 2,
+            maxWidthOrHeight: 2500,
+            useWebWorker: false,
+            initialQuality: 0.85,
+        });
+    } catch (error) {
+        // Compression is an optimization, not a prerequisite for uploading.
+        // Keep the original browser File when a format cannot be decoded or
+        // compressed, so valid image uploads are still submitted.
+        console.warn("Image compression failed; uploading the original file.", error);
+        return file;
+    }
 };
 
 export function ImageUploader({ label, imageId, onUpload, onDelete, useRef }) {
